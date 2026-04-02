@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>仿拓印</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DESIGN TYPE PLAY — XEROX GEN</title>
+    <style>
+        :root {
+            --color-bg: #ffffff;
+            --color-fg: #000000;
+            --border-style: 1px solid var(--color-fg);
+            --font-main: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+            --stage-bg: #000000; 
+        }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            background-color: var(--color-bg);
+            color: var(--color-fg);
+            font-family: var(--font-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            letter-spacing: 0.05em;
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 320px;
+            border-right: var(--border-style);
+            display: flex;
+            flex-direction: column;
+            padding: 60px 30px 40px 30px; 
+            overflow-y: auto;
+            background: white;
+            z-index: 10;
+        }
+
+        .sidebar-section { margin-bottom: 35px; }
+
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            line-height: 1.2;
+        }
+
+        .ratio-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 40px;}
+        .toggle-btn { 
+            background: #fff; border: 1px solid var(--color-fg); color: var(--color-fg);
+            padding: 10px 2px; font-size: 10px; font-weight: 700; cursor: pointer; text-align: center;
+            text-transform: uppercase;
+        }
+        .toggle-btn.active { background: var(--color-fg); color: #fff; }
+
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            background-color: var(--stage-bg);
+            position: relative;
+        }
+
+        .stage { 
+            position: relative; 
+            background: #fff; 
+            box-shadow: none; 
+            border: none; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: none; 
+        }
+        
+        .ratio-3-4 { aspect-ratio: 3 / 4; height: 85vh; width: auto; }
+        .ratio-4-3 { aspect-ratio: 4 / 3; width: 55vw; height: auto; }
+        .ratio-1-1 { aspect-ratio: 1 / 1; height: 80vh; width: auto; }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: pixelated; /* 预览时保持像素感 */
+            background-color: white;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 1px;
+            background: var(--color-fg);
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 8px;
+            height: 8px;
+            background: var(--color-fg);
+            cursor: pointer;
+            border-radius: 0;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            background: var(--color-bg);
+            border: var(--border-style);
+            color: var(--color-fg);
+            text-transform: uppercase;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s ease;
+            text-align: center;
+            text-decoration: none;
+            margin-bottom: 40px;
+            user-select: none;
+            line-height: 1.4;
+        }
+        .btn:hover { background: var(--color-fg); color: var(--color-bg); }
+
+        .upload-input { display: none; }
+
+        .footer-info {
+            margin-top: auto;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+<main>
+    <div class="sidebar">
+        <label class="btn" for="fileInput">导入图片 / IMPORT IMAGE</label>
+        <input type="file" id="fileInput" class="upload-input" accept="image/*">
+
+        <div class="label-row"><span>画布比例 / CANVAS RATIO</span></div>
+        <div class="ratio-group">
+            <button id="r34" class="toggle-btn" onclick="setRatio('3:4')">3:4</button>
+            <button id="r43" class="toggle-btn" onclick="setRatio('4:3')">4:3</button>
+            <button id="r11" class="toggle-btn active" onclick="setRatio('1:1')">1:1</button>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="label-row"><span>对比度 / CONTRAST</span><span id="val-contrast">10.0</span></div>
+            <input type="range" id="contrast" min="1" max="25" step="0.5" value="10">
+        </div>
+
+        <div class="sidebar-section">
+            <div class="label-row"><span>颗粒感 / GRAIN</span><span id="val-noise">140</span></div>
+            <input type="range" id="noise" min="0" max="255" value="140">
+        </div>
+
+        <div class="sidebar-section">
+            <div class="label-row"><span>曝光度 / EXPOSURE</span><span id="val-threshold">140</span></div>
+            <input type="range" id="threshold" min="0" max="255" value="140">
+        </div>
+
+        <div class="sidebar-section">
+            <div class="label-row"><span>融化洇墨 / MELT-BLEED</span><span id="val-bleed">1.2</span></div>
+            <input type="range" id="bleed" min="0" max="5" step="0.1" value="1.2">
+        </div>
+
+        <button class="btn" id="saveBtn" style="margin-top: 10px; margin-bottom: 10px;">导出 PNG</button>
+        <button class="btn" id="saveSvgBtn" style="margin-top: 0; margin-bottom: 0;">导出 SVG</button>
+
+        <div class="footer-info">
+            © 2026 DESIGN TYPE PLAY
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <div id="stage" class="stage ratio-1-1">
+            <canvas id="canvas"></canvas>
+        </div>
+    </div>
+</main>
+
+<script>
+    const fileInput = document.getElementById('fileInput');
+    const canvas = document.getElementById('canvas');
+    const stage = document.getElementById('stage');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    let currentSource = null;
+    let isDefaultGraphic = true; 
+    const BASE_SIZE = 1024; 
+    let currentW = 1024, currentH = 1024;
+    let needsUpdate = false;
+
+    const cachedNoise = new Float32Array(BASE_SIZE * BASE_SIZE * 2);
+    for(let i=0; i<cachedNoise.length; i++) cachedNoise[i] = Math.random() - 0.5;
+
+    function setRatio(ratio) {
+        document.querySelectorAll('.ratio-group .toggle-btn').forEach(b => b.classList.remove('active'));
+        if (ratio === '3:4') {
+            stage.className = 'stage ratio-3-4';
+            currentW = 768; currentH = 1024;
+            document.getElementById('r34').classList.add('active');
+        } else if (ratio === '4:3') {
+            stage.className = 'stage ratio-4-3';
+            currentW = 1024; currentH = 768;
+            document.getElementById('r43').classList.add('active');
+        } else {
+            stage.className = 'stage ratio-1-1';
+            currentW = 1024; currentH = 1024;
+            document.getElementById('r11').classList.add('active');
+        }
+        canvas.width = currentW;
+        canvas.height = currentH;
+        if (isDefaultGraphic) currentSource = createTeaMountain(currentW, currentH);
+        processImage(); 
+    }
+
+    function applyXeroxEngine(targetCtx, source, width, height, scale, isExport = false) {
+        const contrast = parseFloat(document.getElementById('contrast').value);
+        const noiseAmt = parseInt(document.getElementById('noise').value);
+        const threshold = parseInt(document.getElementById('threshold').value);
+        const bleed = parseFloat(document.getElementById('bleed').value);
+
+        targetCtx.fillStyle = "white";
+        targetCtx.fillRect(0, 0, width, height);
+        targetCtx.filter = `contrast(${contrast}) grayscale(100%)`;
+        
+        let dx, dy, dw, dh;
+        const sRatio = source.width / source.height;
+        const tRatio = width / height;
+        if (sRatio > tRatio) {
+            dw = width; dh = width / sRatio;
+            dx = 0; dy = (height - dh) / 2;
+        } else {
+            dh = height; dw = height * sRatio;
+            dx = (width - dw) / 2; dy = 0;
+        }
+
+        targetCtx.drawImage(source, 0, 0, source.width, source.height, dx, dy, dw, dh);
+        targetCtx.filter = 'none'; 
+        
+        let imageData = targetCtx.getImageData(0, 0, width, height);
+        let data = imageData.data;
+
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const i = (y * width + x) * 4;
+                const nx = Math.floor(x / scale) % BASE_SIZE;
+                const ny = Math.floor(y / scale) % BASE_SIZE;
+                let b = (data[i] + data[i+1] + data[i+2]) / 3;
+                b += cachedNoise[ny * BASE_SIZE + nx] * noiseAmt;
+                let val = b > threshold ? 255 : 0;
+                data[i] = data[i+1] = data[i+2] = val;
+            }
+        }
+        targetCtx.putImageData(imageData, 0, 0);
+
+        if (bleed > 0) {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = width; tempCanvas.height = height;
+            const tempCtx = tempCanvas.getContext('2d');
+            const scaledBleed = bleed * scale;
+            tempCtx.filter = `blur(${scaledBleed}px) contrast(600%)`;
+            tempCtx.drawImage(targetCtx.canvas, 0, 0);
+            let d = tempCtx.getImageData(0, 0, width, height);
+            for (let i = 0; i < d.data.length; i += 4) {
+                let v = d.data[i] > 128 ? 255 : 0;
+                d.data[i] = d.data[i+1] = d.data[i+2] = v;
+                d.data[i+3] = 255;
+            }
+            targetCtx.putImageData(d, 0, 0);
+        }
+
+        if (isExport) {
+            let finalData = targetCtx.getImageData(0, 0, width, height);
+            for (let i = 0; i < finalData.data.length; i += 4) {
+                if (finalData.data[i] > 128) finalData.data[i+3] = 0; 
+                else finalData.data[i+3] = 255;
+            }
+            targetCtx.putImageData(finalData, 0, 0);
+        }
+    }
+
+    function processImage() {
+        if (!currentSource) return;
+        canvas.width = currentW;
+        canvas.height = currentH;
+        applyXeroxEngine(ctx, currentSource, currentW, currentH, 1, false);
+    }
+
+    ['contrast', 'noise', 'threshold', 'bleed'].forEach(id => {
+        document.getElementById(id).addEventListener('input', (e) => {
+            document.getElementById(`val-${id}`).innerText = parseFloat(e.target.value).toFixed(1);
+            if (!needsUpdate) {
+                needsUpdate = true;
+                requestAnimationFrame(() => { processImage(); needsUpdate = false; });
+            }
+        });
+    });
+
+    fileInput.addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (file) {
+            isDefaultGraphic = false; 
+            const img = new Image();
+            img.onload = () => { currentSource = img; processImage(); };
+            img.src = URL.createObjectURL(file);
+        }
+    });
+
+    function createTeaMountain(w, h) {
+        const tCanvas = document.createElement('canvas');
+        tCanvas.width = w; tCanvas.height = h;
+        const tCtx = tCanvas.getContext('2d');
+        tCtx.fillStyle = "white"; tCtx.fillRect(0, 0, w, h);
+        for (let l = 0; l < 5; l++) {
+            const yBase = (h * 0.25) + l * (h * 0.15);
+            const hillHeight = h * 0.2;
+            tCtx.beginPath(); tCtx.moveTo(-100, h);
+            for (let x = -50; x <= w + 100; x += 50) {
+                const y = yBase - Math.sin(x * (3.6 / w) + l) * hillHeight;
+                tCtx.lineTo(x, y);
+            }
+            tCtx.lineTo(w + 100, h); tCtx.closePath();
+            const grad = tCtx.createLinearGradient(0, yBase - hillHeight, 0, yBase + (h * 0.15));
+            grad.addColorStop(0, `rgb(${40+l*20}, ${40+l*20}, ${40+l*20})`);
+            grad.addColorStop(1, "white");
+            tCtx.fillStyle = grad; tCtx.fill();
+            tCtx.strokeStyle = "black"; tCtx.lineWidth = 1.5;
+            for (let j = 0; j < 12; j++) {
+                tCtx.beginPath(); const offset = j * 15;
+                for (let x = -50; x <= w + 100; x += 20) {
+                    const y = yBase - Math.sin(x * (3.6 / w) + l) * hillHeight + offset;
+                    if (x === -50) tCtx.moveTo(x, y); else tCtx.lineTo(x, y);
+                }
+                tCtx.stroke();
+            }
+        }
+        const sunRadius = Math.min(w, h) * 0.1;
+        const sunX = w * 0.75; const sunY = h * 0.2;
+        const sunGrad = tCtx.createRadialGradient(sunX, sunY, 20, sunX, sunY, sunRadius * 1.25);
+        sunGrad.addColorStop(0, "black"); sunGrad.addColorStop(1, "white");
+        tCtx.fillStyle = sunGrad; tCtx.beginPath(); tCtx.arc(sunX, sunY, sunRadius, 0, Math.PI * 2); tCtx.fill();
+        return tCanvas;
+    }
+
+    window.onload = () => {
+        currentSource = createTeaMountain(currentW, currentH);
+        processImage();
+    };
+
+    // PNG 导出
+    document.getElementById('saveBtn').addEventListener('click', () => {
+        if (!currentSource) return;
+        const scale = 2.5;
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = currentW * scale; offCanvas.height = currentH * scale;
+        const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+        applyXeroxEngine(offCtx, currentSource, offCanvas.width, offCanvas.height, scale, true);
+        const link = document.createElement('a');
+        link.download = `XEROX_${Date.now()}.png`;
+        link.href = offCanvas.toDataURL('image/png');
+        link.click();
+    });
+
+    // 核心修改：矢量化 SVG 导出逻辑 (真正的无损锐利)
+    document.getElementById('saveSvgBtn').addEventListener('click', () => {
+        if (!currentSource) return;
+        
+        // 1. 获取当前处理后的图像数据 (位图)
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = currentW;
+        exportCanvas.height = currentH;
+        const eCtx = exportCanvas.getContext('2d', { willReadFrequently: true });
+        applyXeroxEngine(eCtx, currentSource, currentW, currentH, 1, true);
+        
+        const imgData = eCtx.getImageData(0, 0, currentW, currentH);
+        const data = imgData.data;
+        
+        // 2. 扫描像素并生成矢量路径 (Path Data)
+        // 优化策略：将连续的横向黑色像素合并为一个矩形路径，减少文件体积
+        let pathData = "";
+        for (let y = 0; y < currentH; y++) {
+            let startX = -1;
+            for (let x = 0; x < currentW; x++) {
+                const i = (y * currentW + x) * 4;
+                const isBlack = data[i+3] > 128; // 由于 applyXeroxEngine(..., true) 会将黑色设为不透明
+                
+                if (isBlack && startX === -1) {
+                    startX = x;
+                } else if (!isBlack && startX !== -1) {
+                    pathData += `M${startX},${y}h${x - startX}v1h${startX - x}z `;
+                    startX = -1;
+                }
+            }
+            if (startX !== -1) {
+                pathData += `M${startX},${y}h${currentW - startX}v1h${startX - currentW}z `;
+            }
+        }
+
+        // 3. 构建纯矢量 SVG 字符串
+        const svgString = `<?xml version="1.0" encoding="UTF-8"?>
+<svg width="${currentW}" height="${currentH}" viewBox="0 0 ${currentW} ${currentH}" xmlns="http://www.w3.org/2000/svg">
+    <path d="${pathData}" fill="black" />
+</svg>`;
+        
+        const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+        const link = document.createElement('a');
+        link.download = `XEROX_VECTOR_${Date.now()}.svg`;
+        link.href = URL.createObjectURL(blob);
+        link.click();
+    });
+
+    window.addEventListener('paste', e => {
+        const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+        for (let item of items) {
+            if (item.type.indexOf('image') !== -1) {
+                isDefaultGraphic = false;
+                const img = new Image();
+                img.onload = () => { currentSource = img; processImage(); };
+                img.src = URL.createObjectURL(item.getAsFile());
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
+    
+  </body>
+  
+</html>
